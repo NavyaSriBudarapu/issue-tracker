@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+package pb;
+
+option go_package = "git.epam.com/go-language-global-mentoring-program/pkg/pb/user;user";
+import "google/api/annotations.proto";
+import "validate/validate.proto";
+
+message User {
+  string user_id = 1;
+  // Apply validation directly to the fields
+  string first_name = 2 [(validate.rules).string = {pattern: ".*\\S.*", max_len: 50}];
+  string last_name = 3 [(validate.rules).string = {pattern: ".*\\S.*", max_len: 50}];
+  string email_address = 4 [(validate.rules).string = {email: true, max_len: 100}];
+}
+
+message CreateUserRequest {
+  string first_name = 1 [(validate.rules).string = {
+    pattern: ".*\\S.*",
+    max_len: 50
+  }];
+  string last_name = 2 [(validate.rules).string = {
+    pattern: ".*\\S.*",
+    max_len: 50
+  }];
+  string email_address = 3 [(validate.rules).string = {
+    email: true,
+    max_len: 100
+  }];
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message GetUserRequest {
+  oneof identifier {
+    string user_id = 1 [(validate.rules).string = {uuid: true}];
+    string email_address = 2 [(validate.rules).string = {email: true}];
+  }
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message ListUsersRequest {}
+
+message ListUsersResponse {
+  repeated User users = 1;
+}
+
+message UpdateUserRequest {
+  User user = 1;
+}
+
+message DeleteUserRequest {
+  string user_id = 1 [(validate.rules).string = {uuid: true}];
+}
+
+service UserService {
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
+    option (google.api.http) = {
+      post: "/v1/users"
+      body: "*"
+    };
+  }
+
+  rpc GetUser(GetUserRequest) returns (GetUserResponse) {
+    option (google.api.http) = {
+      get: "/v1/users/{user_id}"
+    };
+  }
+
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {
+      get: "/v1/users/all"
+    };
+  }
+
+  rpc UpdateUser(UpdateUserRequest) returns (User) {
+    option (google.api.http) = {
+      put: "/v1/users/{user.user_id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteUser(DeleteUserRequest) returns (User) {
+    option (google.api.http) = {
+      delete: "/v1/users/{user_id}"
+    };
+  }
+}

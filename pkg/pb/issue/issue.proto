@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package pb;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "git.epam.com/go-language-global-mentoring-program/pkg/pb/issue;issue";
+
+enum IssueStatus {
+  STATUS_UNSPECIFIED = 0;
+  NEW = 1;
+  ASSIGNED = 2;
+  IN_PROGRESS = 3;
+  RESOLVED = 4;
+  CLOSED = 5;
+  REOPENED = 6;
+}
+
+enum IssueResolution {
+  RESOLUTION_UNSPECIFIED = 0;
+  FIXED = 1;
+  INVALID = 2;
+  WONTFIX = 3;
+  WORKSFORME = 4;
+}
+
+enum IssueType {
+  TYPE_UNSPECIFIED = 0;
+  COSMETIC = 1;
+  BUG = 2;
+  FEATURE = 3;
+  PERFORMANCE = 4;
+}
+
+enum IssuePriority {
+  PRIORITY_UNSPECIFIED = 0;
+  CRITICAL = 1;
+  MAJOR = 2;
+  IMPORTANT = 3;
+  MINOR = 4;
+}
+
+message Issue {
+  string issue_id = 1 [(validate.rules).string = {min_len: 1}];
+  google.protobuf.Timestamp create_date = 2;
+  google.protobuf.Timestamp modify_date = 3;
+  string summary = 4 [(validate.rules).string = {min_len: 3}];
+  string description = 5 [(validate.rules).string = {min_len: 5}];
+  IssueStatus status = 6 [(validate.rules).enum = {not_in: [0]}];
+  IssueResolution resolution = 7;
+  IssueType type = 8 [(validate.rules).enum = {not_in: [0]}];
+  IssuePriority priority = 9 [(validate.rules).enum = {not_in: [0]}];
+  string project_id = 10 [(validate.rules).string = {min_len: 1}];
+  string assignee_id = 11 ;
+}
+
+
+message CreateIssueRequest {
+  string summary = 1 [(validate.rules).string = {min_len: 1, max_len: 255}];
+  string description = 2 [(validate.rules).string = {min_len:5, max_len: 1000}];
+  IssueStatus status = 3 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+  IssueType type = 4 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+  IssuePriority priority = 5 [(validate.rules).enum = {defined_only: true, not_in: [0]}];
+  string project_id = 6 [(validate.rules).string = {min_len: 1}];
+  string assignee_id = 7 ;
+}
+
+
+message CreateIssueResponse {
+  Issue issue = 1;
+}
+
+message GetIssueRequest {
+  string issue_id = 1 [(validate.rules).string.min_len = 1];
+}
+
+message GetIssueResponse {
+  Issue issue = 1;
+}
+
+message ListIssuesRequest {}
+
+message ListIssuesResponse {
+  repeated Issue issues = 1;
+}
+
+message UpdateIssueRequest {
+  Issue issue = 1;
+}
+
+message DeleteIssueRequest {
+  string issue_id = 1 [(validate.rules).string.min_len = 1];
+}
+
+service IssueService {
+  rpc CreateIssue(CreateIssueRequest) returns (CreateIssueResponse) {
+    option (google.api.http) = {
+      post: "/v1/issues"
+      body: "*"
+    };
+  }
+
+  rpc GetIssue(GetIssueRequest) returns (GetIssueResponse) {
+    option (google.api.http) = {
+      get: "/v1/issues/{issue_id}"
+    };
+  }
+
+  rpc ListIssues(ListIssuesRequest) returns (ListIssuesResponse) {
+    option (google.api.http) = {
+      get: "/v1/issues/all"
+    };
+  }
+
+  rpc UpdateIssue(UpdateIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      put: "/v1/issues/{issue.issue_id}"
+      body: "*"
+    };
+  }
+
+  rpc DeleteIssue(DeleteIssueRequest) returns (Issue) {
+    option (google.api.http) = {
+      delete: "/v1/issues/{issue_id}"
+    };
+  }
+}

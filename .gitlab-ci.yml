@@ -1,0 +1,50 @@
+variables:
+  GO_VERSION: "1.24.3"
+  GOLANGCI_LINT_VERSION: 'v1.60.1'
+
+image: golang:${GO_VERSION}
+
+stages:
+  - test
+  - build
+  - docker
+
+
+lint:
+  image: golangci/golangci-lint:v1.60.1
+  stage: test
+  script:
+    # Write the code coverage report to gl-code-quality-report.json
+    # and print linting issues to stdout in the format: path/to/file:line description
+    # add `--issues-exit-code 0` to ignore linting issues
+    - golangci-lint run --issues-exit-code 0 --print-issued-lines=false --out-format code-climate:gl-code-quality-report.json,line-number
+  artifacts:
+    paths:
+      - gl-code-quality-report.json
+
+
+
+# format:
+#   stage: test
+#   script:
+#     - go test -race $(go list ./... | grep -v /vendor/)
+
+
+format:
+  stage: test
+  script:
+    - go test -race -coverprofile=coverage.out -covermode=atomic $(go list ./... | grep -v /vendor/)
+  artifacts:
+    paths:
+      - coverage.out
+
+
+compile:
+  stage: build
+  script:
+    - mkdir -p build
+    - go build -o build ./...
+  artifacts:
+    paths:
+      - build
+
